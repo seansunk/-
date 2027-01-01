@@ -7,7 +7,7 @@ on:
 
 jobs:
   build-x64:
-    runs-on: windows-latest
+    runs-on: windows-2022
     steps:
       - uses: actions/checkout@v4
       - name: Configure CMake (64-bit)
@@ -27,7 +27,7 @@ jobs:
             build/ZenithAI_artefacts/Release/VST3/Zenith AI.vst3
 
   build-x86-legacy:
-    runs-on: windows-latest
+    runs-on: windows-2022
     steps:
       - uses: actions/checkout@v4
       - name: Configure CMake (32-bit for legacy SONAR X3 x86)
