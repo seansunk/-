@@ -46,8 +46,15 @@ target_compile_definitions(ZenithAI PUBLIC
     JUCE_DISPLAY_SPLASH_SCREEN=0
 )
 
+juce_add_binary_data(ZenithAIFonts
+    SOURCES
+        Assets/Pretendard-Medium.otf
+        Assets/Pretendard-SemiBold.otf
+)
+
 target_link_libraries(ZenithAI
     PRIVATE
+        ZenithAIFonts
         juce::juce_audio_utils
         juce::juce_dsp
         juce::juce_gui_extra
