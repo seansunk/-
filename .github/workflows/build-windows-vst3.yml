@@ -1,0 +1,41 @@
+name: Build Zenith AI VST3 v2.0 (x64 + x86) & Setup.exe
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-x64:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure CMake (64-bit)
+        run: cmake -B build -G "Visual Studio 17 2022" -A x64 -DCMAKE_BUILD_TYPE=Release
+      - name: Build VST3 & Standalone (x64)
+        run: cmake --build build --config Release --target ZenithAI_VST3 ZenithAI_Standalone --parallel
+      - name: Install Inno Setup 6
+        run: choco install innosetup --yes --no-progress
+      - name: Build Setup.exe
+        run: '"C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\ZenithAI_v2.iss'
+      - name: Upload x64 Installer & VST3
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZenithAI-v2.0.0-Windows-x64
+          path: |
+            installer/dist/ZenithAI_Setup_v2.0.0_x64.exe
+            build/ZenithAI_artefacts/Release/VST3/Zenith AI.vst3
+
+  build-x86-legacy:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure CMake (32-bit for legacy SONAR X3 x86)
+        run: cmake -B build32 -G "Visual Studio 17 2022" -A Win32 -DCMAKE_BUILD_TYPE=Release
+      - name: Build VST3 (x86)
+        run: cmake --build build32 --config Release --target ZenithAI_VST3 --parallel
+      - name: Upload x86 VST3
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZenithAI-v2.0.0-Windows-x86-Legacy
+          path: build32/ZenithAI_artefacts/Release/VST3/Zenith AI.vst3
