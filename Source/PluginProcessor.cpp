@@ -244,22 +244,14 @@ juce::String ZenithAIAudioProcessor::buildDiagnosticReport() const
 {
     const auto& g = getGenreTargets()[(size_t) juce::jlimit (0, (int) getGenreTargets().size() - 1, getSelectedGenreIndex())];
     return juce::String::formatted (
-        "[Zenith AI VST3 v2.0 마스터링 진단 요청]
-"
-        "- 장르 목표: %s (목표 %.1f LUFS · DR %.0f~%.0f dB)
-"
-        "- 샘플레이트: %.0f Hz
-"
-        "- L / R Peak: %.1f / %.1f dB (RMS %.1f / %.1f dB)
-"
-        "- Momentary LUFS: %.1f  |  True Peak: %.1f dBTP  |  Crest(DR): %.1f dB
-"
-        "- Stereo Correlation: %.2f
-"
-        "- 3-Band 밸런스: 저역 %.1f dB / 중역 %.1f dB / 고역 %.1f dB
-"
-        "- 자동 한 줄 평: %s
-"
+        "[Zenith AI VST3 v2.0 마스터링 진단 요청]\n"
+        "- 장르 목표: %s (목표 %.1f LUFS · DR %.0f~%.0f dB)\n"
+        "- 샘플레이트: %.0f Hz\n"
+        "- L / R Peak: %.1f / %.1f dB (RMS %.1f / %.1f dB)\n"
+        "- Momentary LUFS: %.1f  |  True Peak: %.1f dBTP  |  Crest(DR): %.1f dB\n"
+        "- Stereo Correlation: %.2f\n"
+        "- 3-Band 밸런스: 저역 %.1f dB / 중역 %.1f dB / 고역 %.1f dB\n"
+        "- 자동 한 줄 평: %s\n"
         "질문: 반주 0.8 : 보컬 1.0 : 간주 1.2 기준과 위 수치를 바탕으로 EQ(Hz/dB), 컴프레서(Ratio/Threshold), 리미터 추천 세팅을 알려줘.",
         g.name, g.targetLufs, g.minDr, g.maxDr,
         lastSampleRate.load(),
