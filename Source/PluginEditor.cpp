@@ -44,9 +44,7 @@ namespace
                                    const juce::Colour& bg, bool isHover, bool isDown) override
         {
             auto r = btn.getLocalBounds().toFloat().reduced (0.5f);
-            auto col = bg;
-            if (isDown)       col = bg.darker (0.14f);
-            else if (isHover) col = bg.brighter (0.09f);
+            auto col = isDown ? bg.darker (0.14f) : (isHover ? bg.brighter (0.09f) : bg);
             g.setColour (col);
             g.fillRoundedRectangle (r, 8.0f);
             if (bg == kCardBg)
@@ -63,10 +61,8 @@ namespace
             g.fillRoundedRectangle (r, 7.0f);
             g.setColour (kGold.withAlpha (0.45f));
             g.drawRoundedRectangle (r, 7.0f, 1.0f);
-
             juce::Path arrow;
-            const float ax = (float) w - 18.0f;
-            const float ay = (float) h * 0.5f - 2.0f;
+            const float ax = (float) w - 18.0f, ay = (float) h * 0.5f - 2.0f;
             arrow.startNewSubPath (ax, ay);
             arrow.lineTo (ax + 4.5f, ay + 4.5f);
             arrow.lineTo (ax + 9.0f, ay);
@@ -107,15 +103,16 @@ namespace
 ZenithAIAudioProcessorEditor::ZenithAIAudioProcessorEditor (ZenithAIAudioProcessor& p)
     : AudioProcessorEditor (&p), audioProcessor (p)
 {
+    smBands.fill (-96.0f);
     setLookAndFeel (&getZenithLaf());
-    setSize (720, 480);
+    setSize (760, 520);
 
-    titleLabel.setText (juce::String::fromUTF8 ("ZENITH AI v3.0  ·  자동 마스터링"), juce::dontSendNotification);
-    titleLabel.setFont (uiFont (22.0f, true));
+    titleLabel.setText (juce::String::fromUTF8 ("ZENITH AI v3.1  ·  10밴드 자동 마스터링"), juce::dontSendNotification);
+    titleLabel.setFont (uiFont (21.5f, true));
     titleLabel.setColour (juce::Label::textColourId, kGold);
     addAndMakeVisible (titleLabel);
 
-    subtitleLabel.setText (juce::String::fromUTF8 ("sea&sun  ·  3초 분석 EQ · 컴프 · 리미터(-1.0 dBTP) 자동 세팅"), juce::dontSendNotification);
+    subtitleLabel.setText (juce::String::fromUTF8 ("sea&sun  ·  3초 분석 10밴드 EQ · 컴프 · 리미터(-1.0 dBTP) 자동 세팅"), juce::dontSendNotification);
     subtitleLabel.setFont (uiFont (12.0f, false));
     subtitleLabel.setColour (juce::Label::textColourId, kTextSub);
     addAndMakeVisible (subtitleLabel);
@@ -125,7 +122,6 @@ ZenithAIAudioProcessorEditor::ZenithAIAudioProcessorEditor (ZenithAIAudioProcess
         genreBox.addItem (juce::String::fromUTF8 (g.name), id++);
     genreBox.setColour (juce::ComboBox::backgroundColourId, kCardBg);
     genreBox.setColour (juce::ComboBox::textColourId, kTextMain);
-    genreBox.setColour (juce::ComboBox::outlineColourId, kGold.withAlpha (0.45f));
     addAndMakeVisible (genreBox);
     genreAttach = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment>(
         audioProcessor.apvts, "genre", genreBox);
@@ -143,7 +139,7 @@ ZenithAIAudioProcessorEditor::ZenithAIAudioProcessorEditor (ZenithAIAudioProcess
 
     auto styleStat = [this] (juce::Label& l, juce::Colour col)
     {
-        l.setFont (uiFont (23.0f, true));
+        l.setFont (uiFont (22.0f, true));
         l.setColour (juce::Label::textColourId, col);
         l.setJustificationType (juce::Justification::centred);
         addAndMakeVisible (l);
@@ -200,7 +196,7 @@ ZenithAIAudioProcessorEditor::ZenithAIAudioProcessorEditor (ZenithAIAudioProcess
     copyReportBtn.setColour (juce::TextButton::textColourOffId, kTextMain);
     copyReportBtn.onClick = [this] {
         juce::SystemClipboard::copyTextToClipboard (audioProcessor.buildDiagnosticReport());
-        statusLabel.setText (juce::String::fromUTF8 ("진단 리포트 복사 완료! '제니스 AI' 눌러 붙여넣으세요."), juce::dontSendNotification);
+        statusLabel.setText (juce::String::fromUTF8 ("10밴드 진단 리포트 복사 완료! '제니스 AI' 눌러 붙여넣으세요."), juce::dontSendNotification);
     };
     addAndMakeVisible (copyReportBtn);
 
@@ -212,10 +208,7 @@ ZenithAIAudioProcessorEditor::ZenithAIAudioProcessorEditor (ZenithAIAudioProcess
     startTimerHz (20);
 }
 
-ZenithAIAudioProcessorEditor::~ZenithAIAudioProcessorEditor()
-{
-    setLookAndFeel (nullptr);
-}
+ZenithAIAudioProcessorEditor::~ZenithAIAudioProcessorEditor() { setLookAndFeel (nullptr); }
 
 void ZenithAIAudioProcessorEditor::paint (juce::Graphics& g)
 {
@@ -227,52 +220,80 @@ void ZenithAIAudioProcessorEditor::paint (juce::Graphics& g)
     const char* labels[4] = { "LUFS (Momentary)", "TRUE PEAK", "DYNAMIC (DR)", "STEREO CORR" };
     for (int i = 0; i < 4; ++i)
     {
-        juce::Rectangle<float> c (20.0f + i * 172.0f, 78.0f, 162.0f, 74.0f);
+        juce::Rectangle<float> c (20.0f + i * 182.0f, 76.0f, 174.0f, 70.0f);
         g.setColour (kCardBg);
         g.fillRoundedRectangle (c, 10.0f);
         g.setColour (kCardLine);
         g.drawRoundedRectangle (c, 10.0f, 1.0f);
         g.setColour (kTextSub);
         g.setFont (uiFont (11.5f, false));
-        g.drawText (labels[i], (int) c.getX(), (int) c.getY() + 10, (int) c.getWidth(), 16, juce::Justification::centred);
+        g.drawText (labels[i], (int) c.getX(), (int) c.getY() + 8, (int) c.getWidth(), 16, juce::Justification::centred);
     }
 
-    // L/R + 3-Band card
-    juce::Rectangle<float> meterCard (20.0f, 164.0f, 680.0f, 134.0f);
+    // 10-Band Spectrum + Auto-EQ Card
+    juce::Rectangle<float> specCard (20.0f, 158.0f, 720.0f, 180.0f);
     g.setColour (kCardBg);
-    g.fillRoundedRectangle (meterCard, 10.0f);
+    g.fillRoundedRectangle (specCard, 10.0f);
     g.setColour (kCardLine);
-    g.drawRoundedRectangle (meterCard, 10.0f, 1.0f);
+    g.drawRoundedRectangle (specCard, 10.0f, 1.0f);
 
-    auto drawHBar = [&g] (float x, float y, float w, float h, const char* lbl, float db, juce::Colour col)
+    static const char* bandLbl[10] = { "31", "63", "125", "250", "500", "1k", "2k", "4k", "8k", "16k" };
+    const float barAreaX = 36.0f, barAreaY = 178.0f, barAreaW = 688.0f, barMaxH = 104.0f;
+    const float slotW = barAreaW / 10.0f;
+
+    // Subtle 0dB reference line for EQ curve
+    const float eqMidY = barAreaY + barMaxH * 0.5f;
+    g.setColour (kCardLine.withAlpha (0.7f));
+    g.drawHorizontalLine ((int) eqMidY, barAreaX, barAreaX + barAreaW);
+
+    juce::Path eqCurve;
+    for (int i = 0; i < 10; ++i)
     {
-        g.setColour (kTextSub);
-        g.setFont (uiFont (11.5f, true));
-        g.drawText (lbl, (int) x, (int) y - 2, 78, 16, juce::Justification::left);
+        const float bx = barAreaX + i * slotW + 10.0f;
+        const float bw = slotW - 20.0f;
+        const float norm = juce::jlimit (0.0f, 1.0f, (smBands[(size_t) i] + 62.0f) / 56.0f);
+        const float bh = barMaxH * norm;
 
-        juce::Rectangle<float> bg (x + 80.0f, y, w - 80.0f, h);
+        juce::Rectangle<float> bg (bx, barAreaY, bw, barMaxH);
         g.setColour (juce::Colour (0xff061519));
         g.fillRoundedRectangle (bg, 4.0f);
-        const float norm = juce::jlimit (0.0f, 1.0f, (db + 60.0f) / 60.0f);
-        g.setColour (db > -1.0f ? kAlert : col);
-        g.fillRoundedRectangle (bg.withWidth (bg.getWidth() * norm), 4.0f);
-    };
 
-    drawHBar (36, 180, 644, 13, "L PEAK", smPeakL, kTeal);
-    drawHBar (36, 202, 644, 13, "R PEAK", smPeakR, kTeal);
-    drawHBar (36, 234, 644, 11, "LOW <250", smLow, juce::Colour (0xff4ea8ff));
-    drawHBar (36, 254, 644, 11, "MID 250-4k", smMid, kGold);
-    drawHBar (36, 274, 644, 11, "HIGH >4k", smHigh, kTeal);
+        juce::Colour barCol = (i < 3) ? juce::Colour (0xff4ea8ff) : ((i < 7) ? kGold : kTeal);
+        g.setColour (barCol.withAlpha (0.85f));
+        g.fillRoundedRectangle (bx, barAreaY + barMaxH - bh, bw, bh, 4.0f);
 
-    // Advice / Auto-Master status bar (+ progress fill when learning)
-    juce::Rectangle<float> advCard (20.0f, 310.0f, 680.0f, 40.0f);
+        // Freq label
+        g.setColour (kTextSub);
+        g.setFont (uiFont (11.0f, true));
+        g.drawText (bandLbl[i], (int) (barAreaX + i * slotW), (int) (barAreaY + barMaxH + 5), (int) slotW, 16, juce::Justification::centred);
+
+        // Applied EQ Gain readout (+1.2 / -0.8)
+        const float eqg = audioProcessor.getBandEqGainDb (i);
+        g.setColour (audioProcessor.isAutoMasterApplied() ? (eqg >= 0.0f ? kGold : kTeal) : kTextSub.withAlpha (0.45f));
+        g.setFont (uiFont (10.5f, false));
+        const juce::String gtxt = (eqg >= 0.05f ? "+" : "") + juce::String (eqg, 1);
+        g.drawText (gtxt, (int) (barAreaX + i * slotW), (int) (barAreaY + barMaxH + 22), (int) slotW, 14, juce::Justification::centred);
+
+        const float cx = bx + bw * 0.5f;
+        const float cy = eqMidY - juce::jlimit (-4.0f, 4.0f, eqg) * 10.0f;
+        if (i == 0) eqCurve.startNewSubPath (cx, cy);
+        else        eqCurve.lineTo (cx, cy);
+    }
+
+    if (audioProcessor.isAutoMasterApplied())
+    {
+        g.setColour (kGold);
+        g.strokePath (eqCurve, juce::PathStrokeType (2.2f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+    }
+
+    // Advice / Progress bar
+    juce::Rectangle<float> advCard (20.0f, 350.0f, 720.0f, 38.0f);
     g.setColour (kCardBg);
     g.fillRoundedRectangle (advCard, 8.0f);
     if (audioProcessor.isLearning())
     {
-        const float p = audioProcessor.getLearnProgress();
-        g.setColour (kGold.withAlpha (0.28f));
-        g.fillRoundedRectangle (advCard.withWidth (advCard.getWidth() * p), 8.0f);
+        g.setColour (kGold.withAlpha (0.30f));
+        g.fillRoundedRectangle (advCard.withWidth (advCard.getWidth() * audioProcessor.getLearnProgress()), 8.0f);
     }
     else if (audioProcessor.isAutoMasterApplied())
     {
@@ -285,48 +306,46 @@ void ZenithAIAudioProcessorEditor::paint (juce::Graphics& g)
 
 void ZenithAIAudioProcessorEditor::resized()
 {
-    titleLabel.setBounds (20, 12, 390, 28);
-    subtitleLabel.setBounds (20, 42, 430, 20);
+    titleLabel.setBounds (20, 12, 430, 28);
+    subtitleLabel.setBounds (20, 42, 460, 20);
 
-    genreBox.setBounds (460, 16, 240, 28);
-    abBypassBtn.setBounds (460, 49, 120, 22);
-    autoGainBtn.setBounds (584, 49, 116, 22);
+    genreBox.setBounds (500, 14, 240, 28);
+    abBypassBtn.setBounds (500, 47, 120, 22);
+    autoGainBtn.setBounds (624, 47, 116, 22);
 
-    lufsValueLabel.setBounds (20, 106, 162, 34);
-    tpValueLabel.setBounds   (192, 106, 162, 34);
-    drValueLabel.setBounds   (364, 106, 162, 34);
-    corrValueLabel.setBounds (536, 106, 162, 34);
+    lufsValueLabel.setBounds (20, 102, 174, 34);
+    tpValueLabel.setBounds   (202, 102, 174, 34);
+    drValueLabel.setBounds   (384, 102, 174, 34);
+    corrValueLabel.setBounds (566, 102, 174, 34);
 
-    adviceLabel.setBounds (34, 316, 652, 28);
+    adviceLabel.setBounds (34, 355, 692, 28);
 
-    inputTrimLabel.setBounds (20, 362, 112, 24);
-    inputTrimSlider.setBounds (134, 362, 220, 24);
-    outputTrimLabel.setBounds (370, 362, 112, 24);
-    outputTrimSlider.setBounds (484, 362, 216, 24);
+    inputTrimLabel.setBounds (20, 400, 112, 24);
+    inputTrimSlider.setBounds (134, 400, 234, 24);
+    outputTrimLabel.setBounds (392, 400, 112, 24);
+    outputTrimSlider.setBounds (506, 400, 234, 24);
 
-    autoMasterBtn.setBounds   (20, 398, 224, 42);
-    resetMasterBtn.setBounds  (254, 398, 120, 42);
-    copyReportBtn.setBounds   (384, 398, 156, 42);
-    openZenithBtn.setBounds   (550, 398, 150, 42);
+    autoMasterBtn.setBounds  (20, 436, 240, 42);
+    resetMasterBtn.setBounds (270, 436, 120, 42);
+    copyReportBtn.setBounds  (400, 436, 170, 42);
+    openZenithBtn.setBounds  (580, 436, 160, 42);
 
-    statusLabel.setBounds (20, 448, 680, 22);
+    statusLabel.setBounds (20, 488, 720, 22);
 }
 
 void ZenithAIAudioProcessorEditor::timerCallback()
 {
-    const float pL = audioProcessor.getPeakLeftDb();
-    const float pR = audioProcessor.getPeakRightDb();
     const float lufs = audioProcessor.getMomentaryLufs();
-    const float tp = audioProcessor.getTruePeakDb();
-    const float dr = audioProcessor.getCrestFactorDb();
+    const float tp   = audioProcessor.getTruePeakDb();
+    const float dr   = audioProcessor.getCrestFactorDb();
     const float corr = audioProcessor.getCorrelation();
+    smCorr = smCorr * 0.85f + corr * 0.15f;
 
-    smPeakL = (pL > smPeakL) ? pL : (smPeakL * 0.85f + pL * 0.15f);
-    smPeakR = (pR > smPeakR) ? pR : (smPeakR * 0.85f + pR * 0.15f);
-    smLow   = smLow  * 0.85f + audioProcessor.getLowBandDb()  * 0.15f;
-    smMid   = smMid  * 0.85f + audioProcessor.getMidBandDb()  * 0.15f;
-    smHigh  = smHigh * 0.85f + audioProcessor.getHighBandDb() * 0.15f;
-    smCorr  = smCorr * 0.85f + corr * 0.15f;
+    for (int i = 0; i < ZenithAIAudioProcessor::kNumBands; ++i)
+    {
+        const float v = audioProcessor.getBandDb (i);
+        smBands[(size_t) i] = (v > smBands[(size_t) i]) ? v : (smBands[(size_t) i] * 0.82f + v * 0.18f);
+    }
 
     lufsValueLabel.setText (lufs <= -90.0f ? "--" : juce::String (lufs, 1) + " LUFS", juce::dontSendNotification);
     tpValueLabel.setText   (tp   <= -90.0f ? "--" : juce::String (tp, 1) + " dB", juce::dontSendNotification);
@@ -340,7 +359,7 @@ void ZenithAIAudioProcessorEditor::timerCallback()
     if (audioProcessor.isLearning())
         autoMasterBtn.setButtonText (juce::String::fromUTF8 ("분석 중… ") + juce::String ((int) (audioProcessor.getLearnProgress() * 100.0f)) + "%");
     else if (audioProcessor.isAutoMasterApplied())
-        autoMasterBtn.setButtonText (juce::String::fromUTF8 ("Auto-Master 다시 분석"));
+        autoMasterBtn.setButtonText (juce::String::fromUTF8 ("10밴드 다시 분석"));
     else
         autoMasterBtn.setButtonText (juce::String::fromUTF8 ("AI Auto-Master"));
 
