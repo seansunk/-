@@ -19,7 +19,7 @@ private:
 
     juce::Label titleLabel, subtitleLabel;
     juce::ComboBox genreBox;
-    juce::ToggleButton abBypassBtn { "A/B 바이패스" };
+    juce::ToggleButton abBypassBtn { juce::String::fromUTF8 ("A/B 바이패스") };
     juce::ToggleButton autoGainBtn { "Auto Gain" };
 
     juce::Label lufsValueLabel, tpValueLabel, drValueLabel, corrValueLabel;
@@ -29,8 +29,8 @@ private:
     juce::Slider inputTrimSlider, outputTrimSlider;
     juce::Label inputTrimLabel, outputTrimLabel;
 
-    juce::TextButton openZenithBtn { "제니스 AI 열기" };
-    juce::TextButton copyReportBtn { "진단 리포트 복사" };
+    juce::TextButton openZenithBtn { juce::String::fromUTF8 ("제니스 AI 열기") };
+    juce::TextButton copyReportBtn { juce::String::fromUTF8 ("진단 리포트 복사") };
     juce::TextButton openSoundLabBtn { "AI Sound Lab" };
 
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> inputAttach, outputAttach;
