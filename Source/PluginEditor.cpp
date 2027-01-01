@@ -21,7 +21,7 @@ ZenithAIAudioProcessorEditor::ZenithAIAudioProcessorEditor (ZenithAIAudioProcess
     titleLabel.setColour (juce::Label::textColourId, kGold);
     addAndMakeVisible (titleLabel);
 
-    subtitleLabel.setText ("sea&sun · SONAR X3 / Cubase / FL / Ableton / Studio One / Reaper", juce::dontSendNotification);
+    subtitleLabel.setText (juce::String::fromUTF8 ("sea&sun · SONAR X3 / Cubase / FL / Ableton / Studio One / Reaper"), juce::dontSendNotification);
     subtitleLabel.setFont (juce::FontOptions (11.5f));
     subtitleLabel.setColour (juce::Label::textColourId, kTextSub);
     addAndMakeVisible (subtitleLabel);
