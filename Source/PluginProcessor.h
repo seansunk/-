@@ -1,5 +1,6 @@
 #pragma once
 #include <JuceHeader.h>
+#include <array>
 #include <atomic>
 
 struct GenreTarget
@@ -14,6 +15,11 @@ struct GenreTarget
 class ZenithAIAudioProcessor : public juce::AudioProcessor
 {
 public:
+    static constexpr int kNumBands = 10;
+    static constexpr std::array<float, kNumBands> kBandFreqs = {
+        31.5f, 63.0f, 125.0f, 250.0f, 500.0f, 1000.0f, 2000.0f, 4000.0f, 8000.0f, 16000.0f
+    };
+
     ZenithAIAudioProcessor();
     ~ZenithAIAudioProcessor() override = default;
 
@@ -40,15 +46,14 @@ public:
     void getStateInformation (juce::MemoryBlock& destData) override;
     void setStateInformation (const void* data, int sizeInBytes) override;
 
-    // Auto-Master (3-second real DSP learning -> EQ + Comp + Limiter + Makeup)
+    // 10-Band Auto-Master API
     void startAutoMasterLearn();
     void resetAutoMaster();
     bool isLearning() const noexcept              { return learningActive.load(); }
     float getLearnProgress() const noexcept       { return learnProgress.load(); }
     bool isAutoMasterApplied() const noexcept     { return masterApplied.load(); }
-    float getEqLowDb() const noexcept             { return eqLowDb.load(); }
-    float getEqMidDb() const noexcept             { return eqMidDb.load(); }
-    float getEqHighDb() const noexcept            { return eqHighDb.load(); }
+    float getBandDb (int i) const noexcept        { return bandMeterDb[(size_t) i].load(); }
+    float getBandEqGainDb (int i) const noexcept  { return eqGainDb[(size_t) i].load(); }
     float getCompRatio() const noexcept           { return compRatio.load(); }
     float getCompThreshDb() const noexcept        { return compThreshDb.load(); }
     float getMakeupDb() const noexcept            { return makeupDb.load(); }
@@ -63,9 +68,6 @@ public:
     float getMomentaryLufs() const noexcept       { return momentaryLufs.load(); }
     float getCrestFactorDb() const noexcept       { return crestFactorDb.load(); }
     float getCorrelation() const noexcept         { return correlation.load(); }
-    float getLowBandDb() const noexcept           { return lowBandDb.load(); }
-    float getMidBandDb() const noexcept           { return midBandDb.load(); }
-    float getHighBandDb() const noexcept          { return highBandDb.load(); }
     double getCurrentSampleRate() const noexcept  { return lastSampleRate.load(); }
     int getSelectedGenreIndex() const noexcept    { return static_cast<int> (apvts.getRawParameterValue ("genre")->load()); }
 
@@ -77,31 +79,26 @@ public:
 
 private:
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
-    void updateBandFilters (double sampleRate);
+    void updateAnalysisFilters (double sampleRate);
     void updateMasterChainCoefficients (double sampleRate);
     void finalizeAutoMaster();
 
-    // Analysis filters
-    juce::dsp::IIR::Filter<float> lowPass250;
-    juce::dsp::IIR::Filter<float> highPass250;
-    juce::dsp::IIR::Filter<float> lowPass4k;
-    juce::dsp::IIR::Filter<float> highPass4k;
+    // 10-band analysis filter bank (mono sum) + K-weight HPF
+    std::array<juce::dsp::IIR::Filter<float>, kNumBands> bandAnalyzers;
     juce::dsp::IIR::Filter<float> kWeightHpL, kWeightHpR;
 
-    // Real Auto-Master DSP chain (stereo!)
-    juce::dsp::ProcessorDuplicator<juce::dsp::IIR::Filter<float>, juce::dsp::IIR::Coefficients<float>> eqLow;
-    juce::dsp::ProcessorDuplicator<juce::dsp::IIR::Filter<float>, juce::dsp::IIR::Coefficients<float>> eqMid;
-    juce::dsp::ProcessorDuplicator<juce::dsp::IIR::Filter<float>, juce::dsp::IIR::Coefficients<float>> eqHigh;
+    // REAL 10-Band Stereo Mastering EQ + Compressor + True-Peak Limiter
+    using StereoIIR = juce::dsp::ProcessorDuplicator<juce::dsp::IIR::Filter<float>, juce::dsp::IIR::Coefficients<float>>;
+    std::array<StereoIIR, kNumBands> eqBands;
     juce::dsp::Compressor<float> compressor;
     juce::dsp::Limiter<float> limiter;
 
-    // Auto-Master state (atomics for lock-free UI)
+    // Auto-Master state
     std::atomic<bool>  learningActive { false };
     std::atomic<bool>  masterApplied  { false };
     std::atomic<float> learnProgress  { 0.0f };
-    std::atomic<float> eqLowDb        { 0.0f };
-    std::atomic<float> eqMidDb        { 0.0f };
-    std::atomic<float> eqHighDb       { 0.0f };
+    std::array<std::atomic<float>, kNumBands> eqGainDb;
+    std::array<std::atomic<float>, kNumBands> bandMeterDb;
     std::atomic<float> compRatio      { 2.0f };
     std::atomic<float> compThreshDb   { -14.0f };
     std::atomic<float> makeupDb       { 0.0f };
@@ -110,9 +107,7 @@ private:
     int learnSamplesTarget = 144000;
     int learnSamplesAccum  = 0;
     double learnSumK       = 0.0;
-    double learnSumLow     = 0.0;
-    double learnSumMid     = 0.0;
-    double learnSumHigh    = 0.0;
+    std::array<double, kNumBands> learnSumBand {};
     double learnSumPeak    = 0.0;
     int learnBlockCount    = 0;
 
@@ -125,9 +120,6 @@ private:
     std::atomic<float> momentaryLufs  { -96.0f };
     std::atomic<float> crestFactorDb  { 0.0f };
     std::atomic<float> correlation    { 0.0f };
-    std::atomic<float> lowBandDb      { -96.0f };
-    std::atomic<float> midBandDb      { -96.0f };
-    std::atomic<float> highBandDb     { -96.0f };
     std::atomic<double> lastSampleRate { 48000.0 };
 
     float lufsEnergySmooth = 0.0f;
