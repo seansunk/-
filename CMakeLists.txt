@@ -56,3 +56,7 @@ target_link_libraries(ZenithAI
         juce::juce_recommended_lto_flags
         juce::juce_recommended_warning_flags
 )
+
+if(MSVC)
+    target_compile_options(ZenithAI PRIVATE /utf-8)
+endif()
