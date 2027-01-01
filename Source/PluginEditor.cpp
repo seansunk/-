@@ -9,20 +9,32 @@ namespace
     const juce::Colour kAlert    { 0xffff6b35 };
     const juce::Colour kTextMain { 0xfff5f7f8 };
     const juce::Colour kTextSub  { 0xff9ec2c7 };
+
+    static juce::Font uiFont (float h, int style = juce::Font::plain)
+    {
+       #if JUCE_WINDOWS
+        return juce::Font (juce::FontOptions ("Malgun Gothic", h, style));
+       #else
+        return juce::Font (juce::FontOptions (h, style));
+       #endif
+    }
 }
 
 ZenithAIAudioProcessorEditor::ZenithAIAudioProcessorEditor (ZenithAIAudioProcessor& p)
     : AudioProcessorEditor (&p), audioProcessor (p)
 {
     setSize (720, 480);
+   #if JUCE_WINDOWS
+    juce::LookAndFeel::getDefaultLookAndFeel().setDefaultSansSerifTypefaceName ("Malgun Gothic");
+   #endif
 
-    titleLabel.setText (juce::String::fromUTF8 ("ZENITH AI v2.0 · 마스터링 비서"), juce::dontSendNotification);
-    titleLabel.setFont (juce::FontOptions (22.0f, juce::Font::bold));
+    titleLabel.setText (juce::String::fromUTF8 ("ZENITH AI v2.1  ·  마스터링 비서"), juce::dontSendNotification);
+    titleLabel.setFont (uiFont (21.0f, juce::Font::bold));
     titleLabel.setColour (juce::Label::textColourId, kGold);
     addAndMakeVisible (titleLabel);
 
     subtitleLabel.setText (juce::String::fromUTF8 ("sea&sun · SONAR X3 / Cubase / FL / Ableton / Studio One / Reaper"), juce::dontSendNotification);
-    subtitleLabel.setFont (juce::FontOptions (11.5f));
+    subtitleLabel.setFont (uiFont (11.5f));
     subtitleLabel.setColour (juce::Label::textColourId, kTextSub);
     addAndMakeVisible (subtitleLabel);
 
@@ -49,7 +61,7 @@ ZenithAIAudioProcessorEditor::ZenithAIAudioProcessorEditor (ZenithAIAudioProcess
 
     auto styleStat = [this] (juce::Label& l, juce::Colour col)
     {
-        l.setFont (juce::FontOptions (20.0f, juce::Font::bold));
+        l.setFont (uiFont (20.0f, juce::Font::bold));
         l.setColour (juce::Label::textColourId, col);
         l.setJustificationType (juce::Justification::centred);
         addAndMakeVisible (l);
@@ -59,12 +71,12 @@ ZenithAIAudioProcessorEditor::ZenithAIAudioProcessorEditor (ZenithAIAudioProcess
     styleStat (drValueLabel, kTextMain);
     styleStat (corrValueLabel, kTeal);
 
-    adviceLabel.setFont (juce::FontOptions (13.0f, juce::Font::bold));
+    adviceLabel.setFont (uiFont (13.0f));
     adviceLabel.setColour (juce::Label::textColourId, kTextMain);
     addAndMakeVisible (adviceLabel);
 
     statusLabel.setText (juce::String::fromUTF8 ("반주 0.8 : 보컬 1.0 : 간주 1.2 · 오디오 무손실 통과 중"), juce::dontSendNotification);
-    statusLabel.setFont (juce::FontOptions (11.5f));
+    statusLabel.setFont (uiFont (11.0f));
     statusLabel.setColour (juce::Label::textColourId, kTextSub);
     addAndMakeVisible (statusLabel);
 
@@ -78,7 +90,7 @@ ZenithAIAudioProcessorEditor::ZenithAIAudioProcessorEditor (ZenithAIAudioProcess
         s.setColour (juce::Slider::textBoxTextColourId, kTextMain);
         addAndMakeVisible (s);
         l.setText (nm, juce::dontSendNotification);
-        l.setFont (juce::FontOptions (12.0f));
+        l.setFont (uiFont (11.5f));
         l.setColour (juce::Label::textColourId, kTextMain);
         addAndMakeVisible (l);
     };
