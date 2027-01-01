@@ -17,7 +17,7 @@ jobs:
       - name: Install Inno Setup 6
         run: choco install innosetup --yes --no-progress
       - name: Build Setup.exe
-        run: '"C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\ZenithAI_v2.iss'
+        run: '&"C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\ZenithAI_v2.iss'
       - name: Upload x64 Installer & VST3
         uses: actions/upload-artifact@v4
         with:
