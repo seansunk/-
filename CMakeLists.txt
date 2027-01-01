@@ -32,6 +32,8 @@ juce_add_plugin(ZenithAI
     NEEDS_WEB_BROWSER TRUE
 )
 
+juce_generate_juce_header(ZenithAI)
+
 target_sources(ZenithAI PRIVATE
     Source/PluginProcessor.cpp
     Source/PluginEditor.cpp
