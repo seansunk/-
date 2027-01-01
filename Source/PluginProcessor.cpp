@@ -226,24 +226,24 @@ juce::String ZenithAIAudioProcessor::buildShortAdvice() const
     const float high = highBandDb.load();
 
     if (tp > -1.0f)
-        return "경고: True Peak -1.0 dBTP 초과! Output Trim을 " + juce::String (juce::jlimit (-12.0f, -0.5f, -1.2f - tp), 1) + " dB 줄이세요.";
+        return juce::String::fromUTF8 ("경고: True Peak -1.0 dBTP 초과! Output Trim을 ") + juce::String (juce::jlimit (-12.0f, -0.5f, -1.2f - tp), 1) + juce::String::fromUTF8 (" dB 줄이세요.");
     if (corr < 0.0f)
-        return "주의: 스테레오 위상 역상 위험(모노 소실). 좌우 폭을 조금 모으세요.";
+        return juce::String::fromUTF8 ("주의: 스테레오 위상 역상 위험(모노 소실). 좌우 폭을 조금 모으세요.");
     if (low > mid + 5.0f)
-        return "진단: 저역(<250Hz)이 두텁습니다. 200~300Hz를 1.5~2dB 정리해 보세요.";
+        return juce::String::fromUTF8 ("진단: 저역(<250Hz)이 두텁습니다. 200~300Hz를 1.5~2dB 정리해 보세요.");
     if (high < mid - 12.0f)
-        return "진단: 고역(>4kHz)이 다소 어둡습니다. 보컬/심벌 에어(8~12kHz)를 +1dB 열어 보세요.";
+        return juce::String::fromUTF8 ("진단: 고역(>4kHz)이 다소 어둡습니다. 보컬/심벌 에어(8~12kHz)를 +1dB 열어 보세요.");
     if (lufs > -60.0f && lufs < g.targetLufs - 4.0f)
-        return "진단: 목표(" + juce::String (g.targetLufs, 0) + " LUFS)보다 작습니다. 리미터 여유가 충분해요.";
+        return juce::String::fromUTF8 ("진단: 목표(") + juce::String (g.targetLufs, 0) + juce::String::fromUTF8 (" LUFS)보다 작습니다. 리미터 여유가 충분해요.");
     if (lufs > g.targetLufs + 2.5f)
-        return "진단: 목표(" + juce::String (g.targetLufs, 0) + " LUFS)보다 큽니다. 다이내믹 숨결을 살려 보세요.";
+        return juce::String::fromUTF8 ("진단: 목표(") + juce::String (g.targetLufs, 0) + juce::String::fromUTF8 (" LUFS)보다 큽니다. 다이내믹 숨결을 살려 보세요.");
     return juce::String::fromUTF8 ("균형 양호 · ") + juce::String::fromUTF8 (g.balanceTip);
 }
 
 juce::String ZenithAIAudioProcessor::buildDiagnosticReport() const
 {
     const auto& g = getGenreTargets()[(size_t) juce::jlimit (0, (int) getGenreTargets().size() - 1, getSelectedGenreIndex())];
-    return juce::String::formatted (
+    return juce::String::fromUTF8 (juce::String::formatted (
         "[Zenith AI VST3 v2.0 마스터링 진단 요청]\n"
         "- 장르 목표: %s (목표 %.1f LUFS · DR %.0f~%.0f dB)\n"
         "- 샘플레이트: %.0f Hz\n"
@@ -259,7 +259,7 @@ juce::String ZenithAIAudioProcessor::buildDiagnosticReport() const
         momentaryLufs.load(), truePeakDb.load(), crestFactorDb.load(),
         correlation.load(),
         lowBandDb.load(), midBandDb.load(), highBandDb.load(),
-        buildShortAdvice().toRawUTF8());
+        buildShortAdvice().toRawUTF8()).toRawUTF8());
 }
 
 juce::AudioProcessorEditor* ZenithAIAudioProcessor::createEditor()
