@@ -44,12 +44,13 @@ target_compile_definitions(ZenithAI PUBLIC
     JUCE_USE_CURL=0
     JUCE_VST3_CAN_REPLACE_VST2=0
     JUCE_DISPLAY_SPLASH_SCREEN=0
+    JUCE_USE_DIRECTWRITE=1
 )
 
 juce_add_binary_data(ZenithAIFonts
     SOURCES
-        Assets/Pretendard-Medium.otf
-        Assets/Pretendard-SemiBold.otf
+        Assets/NotoSansKR_Med.ttf
+        Assets/NotoSansKR_Bold.ttf
 )
 
 target_link_libraries(ZenithAI
