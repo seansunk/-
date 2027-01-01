@@ -15,21 +15,21 @@ namespace
     static juce::Typeface::Ptr getPretendardMedium()
     {
         static juce::Typeface::Ptr tf = juce::Typeface::createSystemTypefaceFor (
-            BinaryData::PretendardMedium_otf, BinaryData::PretendardMedium_otfSize);
+            BinaryData::NotoSansKR_Med_ttf, BinaryData::NotoSansKR_Med_ttfSize);
         return tf;
     }
 
     static juce::Typeface::Ptr getPretendardSemiBold()
     {
         static juce::Typeface::Ptr tf = juce::Typeface::createSystemTypefaceFor (
-            BinaryData::PretendardSemiBold_otf, BinaryData::PretendardSemiBold_otfSize);
+            BinaryData::NotoSansKR_Bold_ttf, BinaryData::NotoSansKR_Bold_ttfSize);
         return tf;
     }
 
     static juce::Font uiFont (float h, bool semiBold = false)
     {
         auto tf = semiBold ? getPretendardSemiBold() : getPretendardMedium();
-        return juce::Font (juce::FontOptions (tf).withHeight (h));
+        return juce::Font (juce::FontOptions (tf).withHeight (h)).withExtraKerningFactor (0.018f);
     }
 
     class ZenithLookAndFeel final : public juce::LookAndFeel_V4
@@ -88,7 +88,7 @@ namespace
                 g.strokePath (p, juce::PathStrokeType (1.9f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
             }
             g.setColour (kTextMain);
-            g.setFont (uiFont (12.0f, false));
+            g.setFont (uiFont (12.5f, false));
             g.drawText (b.getButtonText(), 22, 0, b.getWidth() - 22, b.getHeight(), juce::Justification::centredLeft, true);
         }
     };
@@ -107,13 +107,13 @@ ZenithAIAudioProcessorEditor::ZenithAIAudioProcessorEditor (ZenithAIAudioProcess
     setLookAndFeel (&getZenithLaf());
     setSize (760, 520);
 
-    titleLabel.setText (juce::String::fromUTF8 ("ZENITH AI v3.1  ·  10밴드 자동 마스터링"), juce::dontSendNotification);
+    titleLabel.setText (juce::String::fromUTF8 ("ZENITH AI v3.2  ·  10밴드 자동 마스터링"), juce::dontSendNotification);
     titleLabel.setFont (uiFont (21.5f, true));
     titleLabel.setColour (juce::Label::textColourId, kGold);
     addAndMakeVisible (titleLabel);
 
     subtitleLabel.setText (juce::String::fromUTF8 ("sea&sun  ·  3초 분석 10밴드 EQ · 컴프 · 리미터(-1.0 dBTP) 자동 세팅"), juce::dontSendNotification);
-    subtitleLabel.setFont (uiFont (12.0f, false));
+    subtitleLabel.setFont (uiFont (12.5f, false));
     subtitleLabel.setColour (juce::Label::textColourId, kTextSub);
     addAndMakeVisible (subtitleLabel);
 
@@ -154,7 +154,7 @@ ZenithAIAudioProcessorEditor::ZenithAIAudioProcessorEditor (ZenithAIAudioProcess
     addAndMakeVisible (adviceLabel);
 
     statusLabel.setText (juce::String::fromUTF8 ("반주 0.8 : 보컬 1.0 : 간주 1.2  ·  SONAR X3 / Cubase / FL / Ableton / Studio One / Reaper"), juce::dontSendNotification);
-    statusLabel.setFont (uiFont (11.5f, false));
+    statusLabel.setFont (uiFont (12.5f, false));
     statusLabel.setColour (juce::Label::textColourId, kTextSub);
     addAndMakeVisible (statusLabel);
 
@@ -170,7 +170,7 @@ ZenithAIAudioProcessorEditor::ZenithAIAudioProcessorEditor (ZenithAIAudioProcess
         s.setColour (juce::Slider::textBoxBackgroundColourId, kCardBg);
         addAndMakeVisible (s);
         l.setText (nm, juce::dontSendNotification);
-        l.setFont (uiFont (12.0f, false));
+        l.setFont (uiFont (12.5f, false));
         l.setColour (juce::Label::textColourId, kTextSub);
         addAndMakeVisible (l);
     };
@@ -226,7 +226,7 @@ void ZenithAIAudioProcessorEditor::paint (juce::Graphics& g)
         g.setColour (kCardLine);
         g.drawRoundedRectangle (c, 10.0f, 1.0f);
         g.setColour (kTextSub);
-        g.setFont (uiFont (11.5f, false));
+        g.setFont (uiFont (12.5f, false));
         g.drawText (labels[i], (int) c.getX(), (int) c.getY() + 8, (int) c.getWidth(), 16, juce::Justification::centred);
     }
 
@@ -264,13 +264,13 @@ void ZenithAIAudioProcessorEditor::paint (juce::Graphics& g)
 
         // Freq label
         g.setColour (kTextSub);
-        g.setFont (uiFont (11.0f, true));
+        g.setFont (uiFont (12.0f, true));
         g.drawText (bandLbl[i], (int) (barAreaX + i * slotW), (int) (barAreaY + barMaxH + 5), (int) slotW, 16, juce::Justification::centred);
 
         // Applied EQ Gain readout (+1.2 / -0.8)
         const float eqg = audioProcessor.getBandEqGainDb (i);
         g.setColour (audioProcessor.isAutoMasterApplied() ? (eqg >= 0.0f ? kGold : kTeal) : kTextSub.withAlpha (0.45f));
-        g.setFont (uiFont (10.5f, false));
+        g.setFont (uiFont (12.5f, false));
         const juce::String gtxt = (eqg >= 0.05f ? "+" : "") + juce::String (eqg, 1);
         g.drawText (gtxt, (int) (barAreaX + i * slotW), (int) (barAreaY + barMaxH + 22), (int) slotW, 14, juce::Justification::centred);
 
