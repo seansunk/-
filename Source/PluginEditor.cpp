@@ -35,9 +35,9 @@ namespace
     class ZenithLookAndFeel final : public juce::LookAndFeel_V4
     {
     public:
-        juce::Font getTextButtonFont (juce::TextButton&, int) override { return uiFont (14.0f, true); }
-        juce::Font getComboBoxFont (juce::ComboBox&) override          { return uiFont (13.5f, false); }
-        juce::Font getPopupMenuFont() override                         { return uiFont (13.5f, false); }
+        juce::Font getTextButtonFont (juce::TextButton&, int) override { return uiFont (13.5f, true); }
+        juce::Font getComboBoxFont (juce::ComboBox&) override          { return uiFont (13.0f, false); }
+        juce::Font getPopupMenuFont() override                         { return uiFont (13.0f, false); }
         juce::Font getLabelFont (juce::Label& l) override              { return l.getFont(); }
 
         void drawButtonBackground (juce::Graphics& g, juce::Button& btn,
@@ -51,7 +51,7 @@ namespace
             g.fillRoundedRectangle (r, 8.0f);
             if (bg == kCardBg)
             {
-                g.setColour (isHover ? kGold.withAlpha (0.8f) : kGold.withAlpha (0.38f));
+                g.setColour (isHover ? kGold.withAlpha (0.85f) : kGold.withAlpha (0.38f));
                 g.drawRoundedRectangle (r, 8.0f, 1.0f);
             }
         }
@@ -92,7 +92,7 @@ namespace
                 g.strokePath (p, juce::PathStrokeType (1.9f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
             }
             g.setColour (kTextMain);
-            g.setFont (uiFont (12.5f, false));
+            g.setFont (uiFont (12.0f, false));
             g.drawText (b.getButtonText(), 22, 0, b.getWidth() - 22, b.getHeight(), juce::Justification::centredLeft, true);
         }
     };
@@ -110,12 +110,12 @@ ZenithAIAudioProcessorEditor::ZenithAIAudioProcessorEditor (ZenithAIAudioProcess
     setLookAndFeel (&getZenithLaf());
     setSize (720, 480);
 
-    titleLabel.setText (juce::String::fromUTF8 ("ZENITH AI v2.2  ·  마스터링 비서"), juce::dontSendNotification);
+    titleLabel.setText (juce::String::fromUTF8 ("ZENITH AI v3.0  ·  자동 마스터링"), juce::dontSendNotification);
     titleLabel.setFont (uiFont (22.0f, true));
     titleLabel.setColour (juce::Label::textColourId, kGold);
     addAndMakeVisible (titleLabel);
 
-    subtitleLabel.setText (juce::String::fromUTF8 ("sea&sun  ·  SONAR X3 / Cubase / FL / Ableton / Studio One / Reaper"), juce::dontSendNotification);
+    subtitleLabel.setText (juce::String::fromUTF8 ("sea&sun  ·  3초 분석 EQ · 컴프 · 리미터(-1.0 dBTP) 자동 세팅"), juce::dontSendNotification);
     subtitleLabel.setFont (uiFont (12.0f, false));
     subtitleLabel.setColour (juce::Label::textColourId, kTextSub);
     addAndMakeVisible (subtitleLabel);
@@ -153,19 +153,19 @@ ZenithAIAudioProcessorEditor::ZenithAIAudioProcessorEditor (ZenithAIAudioProcess
     styleStat (drValueLabel, kTextMain);
     styleStat (corrValueLabel, kTeal);
 
-    adviceLabel.setFont (uiFont (13.5f, false));
+    adviceLabel.setFont (uiFont (12.5f, false));
     adviceLabel.setColour (juce::Label::textColourId, kTextMain);
     addAndMakeVisible (adviceLabel);
 
-    statusLabel.setText (juce::String::fromUTF8 ("반주 0.8 : 보컬 1.0 : 간주 1.2  ·  오디오 무손실 통과 중"), juce::dontSendNotification);
-    statusLabel.setFont (uiFont (12.0f, false));
+    statusLabel.setText (juce::String::fromUTF8 ("반주 0.8 : 보컬 1.0 : 간주 1.2  ·  SONAR X3 / Cubase / FL / Ableton / Studio One / Reaper"), juce::dontSendNotification);
+    statusLabel.setFont (uiFont (11.5f, false));
     statusLabel.setColour (juce::Label::textColourId, kTextSub);
     addAndMakeVisible (statusLabel);
 
     auto setupSlider = [this] (juce::Slider& s, juce::Label& l, const char* nm)
     {
         s.setSliderStyle (juce::Slider::LinearHorizontal);
-        s.setTextBoxStyle (juce::Slider::TextBoxRight, false, 64, 24);
+        s.setTextBoxStyle (juce::Slider::TextBoxRight, false, 60, 24);
         s.setColour (juce::Slider::thumbColourId, kGold);
         s.setColour (juce::Slider::trackColourId, kGold.withAlpha (0.8f));
         s.setColour (juce::Slider::backgroundColourId, juce::Colour (0xff061519));
@@ -174,7 +174,7 @@ ZenithAIAudioProcessorEditor::ZenithAIAudioProcessorEditor (ZenithAIAudioProcess
         s.setColour (juce::Slider::textBoxBackgroundColourId, kCardBg);
         addAndMakeVisible (s);
         l.setText (nm, juce::dontSendNotification);
-        l.setFont (uiFont (12.5f, false));
+        l.setFont (uiFont (12.0f, false));
         l.setColour (juce::Label::textColourId, kTextSub);
         addAndMakeVisible (l);
     };
@@ -186,25 +186,35 @@ ZenithAIAudioProcessorEditor::ZenithAIAudioProcessorEditor (ZenithAIAudioProcess
     outputAttach = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(
         audioProcessor.apvts, "outputTrim", outputTrimSlider);
 
-    openZenithBtn.setColour (juce::TextButton::buttonColourId, kGold);
-    openZenithBtn.setColour (juce::TextButton::textColourOffId, kBgDark);
-    openZenithBtn.onClick = [] { juce::URL (kZenithUrl).launchInDefaultBrowser(); };
-    addAndMakeVisible (openZenithBtn);
+    autoMasterBtn.setColour (juce::TextButton::buttonColourId, kGold);
+    autoMasterBtn.setColour (juce::TextButton::textColourOffId, kBgDark);
+    autoMasterBtn.onClick = [this] { audioProcessor.startAutoMasterLearn(); };
+    addAndMakeVisible (autoMasterBtn);
+
+    resetMasterBtn.setColour (juce::TextButton::buttonColourId, kCardBg);
+    resetMasterBtn.setColour (juce::TextButton::textColourOffId, kTextSub);
+    resetMasterBtn.onClick = [this] { audioProcessor.resetAutoMaster(); };
+    addAndMakeVisible (resetMasterBtn);
 
     copyReportBtn.setColour (juce::TextButton::buttonColourId, kCardBg);
     copyReportBtn.setColour (juce::TextButton::textColourOffId, kTextMain);
     copyReportBtn.onClick = [this] {
         juce::SystemClipboard::copyTextToClipboard (audioProcessor.buildDiagnosticReport());
-        statusLabel.setText (juce::String::fromUTF8 ("진단 리포트 복사 완료! '제니스 AI 열기' 눌러 붙여넣으세요."), juce::dontSendNotification);
+        statusLabel.setText (juce::String::fromUTF8 ("진단 리포트 복사 완료! '제니스 AI' 눌러 붙여넣으세요."), juce::dontSendNotification);
     };
     addAndMakeVisible (copyReportBtn);
 
-    openSoundLabBtn.setColour (juce::TextButton::buttonColourId, kCardBg);
-    openSoundLabBtn.setColour (juce::TextButton::textColourOffId, kGold);
-    openSoundLabBtn.onClick = [] { juce::URL (kSoundLabUrl).launchInDefaultBrowser(); };
-    addAndMakeVisible (openSoundLabBtn);
+    openZenithBtn.setColour (juce::TextButton::buttonColourId, kCardBg);
+    openZenithBtn.setColour (juce::TextButton::textColourOffId, kGold);
+    openZenithBtn.onClick = [] { juce::URL (kZenithUrl).launchInDefaultBrowser(); };
+    addAndMakeVisible (openZenithBtn);
 
     startTimerHz (20);
+}
+
+ZenithAIAudioProcessorEditor::~ZenithAIAudioProcessorEditor()
+{
+    setLookAndFeel (nullptr);
 }
 
 void ZenithAIAudioProcessorEditor::paint (juce::Graphics& g)
@@ -254,11 +264,22 @@ void ZenithAIAudioProcessorEditor::paint (juce::Graphics& g)
     drawHBar (36, 254, 644, 11, "MID 250-4k", smMid, kGold);
     drawHBar (36, 274, 644, 11, "HIGH >4k", smHigh, kTeal);
 
-    // Advice strip
+    // Advice / Auto-Master status bar (+ progress fill when learning)
     juce::Rectangle<float> advCard (20.0f, 310.0f, 680.0f, 40.0f);
     g.setColour (kCardBg);
     g.fillRoundedRectangle (advCard, 8.0f);
-    g.setColour (kGold.withAlpha (0.55f));
+    if (audioProcessor.isLearning())
+    {
+        const float p = audioProcessor.getLearnProgress();
+        g.setColour (kGold.withAlpha (0.28f));
+        g.fillRoundedRectangle (advCard.withWidth (advCard.getWidth() * p), 8.0f);
+    }
+    else if (audioProcessor.isAutoMasterApplied())
+    {
+        g.setColour (kTeal.withAlpha (0.14f));
+        g.fillRoundedRectangle (advCard, 8.0f);
+    }
+    g.setColour (audioProcessor.isAutoMasterApplied() ? kTeal.withAlpha (0.75f) : kGold.withAlpha (0.55f));
     g.drawRoundedRectangle (advCard, 8.0f, 1.0f);
 }
 
@@ -283,9 +304,10 @@ void ZenithAIAudioProcessorEditor::resized()
     outputTrimLabel.setBounds (370, 362, 112, 24);
     outputTrimSlider.setBounds (484, 362, 216, 24);
 
-    openZenithBtn.setBounds   (20, 398, 220, 42);
-    copyReportBtn.setBounds   (250, 398, 220, 42);
-    openSoundLabBtn.setBounds (480, 398, 220, 42);
+    autoMasterBtn.setBounds   (20, 398, 224, 42);
+    resetMasterBtn.setBounds  (254, 398, 120, 42);
+    copyReportBtn.setBounds   (384, 398, 156, 42);
+    openZenithBtn.setBounds   (550, 398, 150, 42);
 
     statusLabel.setBounds (20, 448, 680, 22);
 }
@@ -314,5 +336,13 @@ void ZenithAIAudioProcessorEditor::timerCallback()
     corrValueLabel.setColour (juce::Label::textColourId, smCorr < 0.0f ? kAlert : kTeal);
 
     adviceLabel.setText (audioProcessor.buildShortAdvice(), juce::dontSendNotification);
+
+    if (audioProcessor.isLearning())
+        autoMasterBtn.setButtonText (juce::String::fromUTF8 ("분석 중… ") + juce::String ((int) (audioProcessor.getLearnProgress() * 100.0f)) + "%");
+    else if (audioProcessor.isAutoMasterApplied())
+        autoMasterBtn.setButtonText (juce::String::fromUTF8 ("Auto-Master 다시 분석"));
+    else
+        autoMasterBtn.setButtonText (juce::String::fromUTF8 ("AI Auto-Master"));
+
     repaint();
 }
